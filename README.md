@@ -5,6 +5,9 @@
 **Live demo:** https://cagandemircioglu2010-hash.github.io/fitledger/
 No sign-in and no API key. Your data never leaves the browser.
 
+**Demo video (2:41):** [docs/demo/fitledger-demo.mp4](docs/demo/fitledger-demo.mp4), with [captions](docs/demo/fitledger-demo-captions.srt).
+It is a recorded walkthrough of the live site. The narration uses an open-source text-to-speech voice (Kokoro-82M).
+
 ![FitLedger with the pendulum example: run 20 is flagged, and the comparison shows g = 10.11 ± 0.24 m/s² with it and 9.808 ± 0.066 m/s² without it](docs/screenshots/desktop-first-screen.png)
 
 ## The problem

@@ -1,0 +1,87 @@
+1
+00:00:00,150 --> 00:00:08,028
+The night before a lab report is due, your pendulum gives g = 10.1 m/s². One run looks off.
+
+2
+00:00:08,178 --> 00:00:14,976
+In a spreadsheet, the easy fix is to delete it until the number looks right, losing the data and any record of why.
+
+3
+00:00:15,126 --> 00:00:23,348
+FitLedger is a free web page with no sign-in. This example is a simulated pendulum lab with one planted mistake.
+
+4
+00:00:23,498 --> 00:00:32,309
+It ranks every measurement by how much it moves the result, and flags run 20: 16 standard errors from the line through the other points.
+
+5
+00:00:32,459 --> 00:00:46,966
+With run 20: g = 10.11 ± 0.24 m/s².  Without it: 9.808 ± 0.066.  The mistake also made the uncertainty 3.7× larger.
+
+6
+00:00:47,116 --> 00:00:53,758
+A flag is a reason to look, not to delete. To exclude run 20, you write the reason from your lab notes.
+
+7
+00:00:53,908 --> 00:00:57,396
+The textbook value stays hidden until your first decision.
+
+8
+00:00:57,546 --> 00:01:06,712
+Record it, and the reference appears: the final g = 9.808 ± 0.066 m/s², right on the true 9.81.
+
+9
+00:01:06,862 --> 00:01:14,857
+Every choice goes into a timestamped history. Later changes and undos stay visible, marked as before or after the reveal.
+
+10
+00:01:15,007 --> 00:01:21,092
+The answer key confirms it: run 20 was the planted miscount, only 9 swings timed.
+
+11
+00:01:21,242 --> 00:01:26,359
+Export a chart and a record for your report. The original data is never changed.
+
+12
+00:01:26,509 --> 00:01:29,948
+The exported chart shows both results and your decision.
+
+13
+00:01:30,098 --> 00:01:35,671
+The record keeps a fingerprint of the exact file, both results, and your reason, in your words.
+
+14
+00:01:35,821 --> 00:01:45,935
+On real classroom data, 25 stopwatch readings from a university lab, it flags run A13. Yet removing A13 moves g by only 0.02 m/s².
+
+15
+00:01:46,085 --> 00:01:53,574
+The run that moves g most is A24, and it isn’t flagged. Unusual and influential are not the same thing.
+
+16
+00:01:53,724 --> 00:01:59,196
+It reads the CSV files Turkish Excel saves: semicolons and decimal commas.
+
+17
+00:01:59,346 --> 00:02:06,554
+When the straight-line model itself is wrong, as with this warming resistor, it says so instead of blaming single points.
+
+18
+00:02:06,704 --> 00:02:15,405
+Plain JavaScript in the browser, with the statistics written from scratch and checked against exact fractions and statsmodels.
+
+19
+00:02:15,555 --> 00:02:23,932
+In 4,000 simulated labs it caught a miscounted run every time, with 5.6% false alarms on clean data.
+
+20
+00:02:24,082 --> 00:02:28,576
+And dropping the point that “looks off” made the uncertainty 10% too small.
+
+21
+00:02:28,726 --> 00:02:36,552
+Limitation: mistakes as small as normal stopwatch scatter can’t be caught by any test. Only your lab notes can.
+
+22
+00:02:36,702 --> 00:02:40,666
+FitLedger makes the honest way to handle lab data the easy way.

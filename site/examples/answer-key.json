@@ -1,0 +1,44 @@
+{
+  "generatedBy": "scripts/generate-examples.mjs",
+  "seed": 20261205,
+  "datasets": {
+    "pendulum-planted.csv": {
+      "synthetic": true,
+      "trueValue": {
+        "symbol": "g",
+        "value": 9.81,
+        "unit": "m/s²"
+      },
+      "model": "T = 2π√(L/g); 8 lengths × 3 trials; stopwatch noise σ = 0.10 s on the 10-swing time",
+      "plantedIssue": {
+        "run": 20,
+        "description": "Only 9 swings were timed but the time was recorded as 10 swings, so the period is 10% short."
+      },
+      "differsFromClean": [
+        20
+      ]
+    },
+    "pendulum-clean.csv": {
+      "synthetic": true,
+      "trueValue": {
+        "symbol": "g",
+        "value": 9.81,
+        "unit": "m/s²"
+      },
+      "model": "Same as pendulum-planted.csv without the planted error.",
+      "plantedIssue": null
+    },
+    "ohms-law-warming.csv": {
+      "synthetic": true,
+      "trueValue": {
+        "symbol": "R0",
+        "value": 47,
+        "unit": "Ω",
+        "note": "resistance when cool (low current)"
+      },
+      "model": "V = I·R0·(1 + 0.04·(I/100 mA)²) + noise σ = 0.01 V. The resistor warms up at high current.",
+      "plantedIssue": null,
+      "lesson": "The high-current points are real physics (heating), not recording errors. Excluding them would hide the effect."
+    }
+  }
+}

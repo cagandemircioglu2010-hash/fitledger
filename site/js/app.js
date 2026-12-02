@@ -505,7 +505,7 @@ function referenceBlock() {
   const ex = state.source?.exampleId ? EXAMPLES[state.source.exampleId] : null;
   const unit = a?.derivedAll?.unit || a?.sUnit || '';
   if (!r.revealedAt) {
-    if (ex?.reference) return `<p class="note"><strong>Reference value: hidden.</strong> This example has a known answer. It appears after you record your first decision, Later changes are marked in the history.</p>`;
+    if (ex?.reference) return `<p class="note"><strong>Reference value: hidden.</strong> This example has a known answer. It appears after you record your first decision. Later changes are marked in the history.</p>`;
     return `<div class="ref-input"><label for="ref-value">Reference value to check against (optional)</label><div class="ref-row"><input id="ref-value" type="text" inputmode="decimal" value="${r.value ?? ''}" placeholder="e.g. 9.81"><span class="muted">${esc(unit)}</span></div><p class="muted small">The comparison appears when you record a decision with a reference entered.</p></div>`;
   }
   if (r.value === null || !a?.diag.fit.ok) return '';

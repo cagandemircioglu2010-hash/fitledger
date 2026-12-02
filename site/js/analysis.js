@@ -1,0 +1,99 @@
+// Ties the pure math together into what the screen, the chart and the record show.
+// No DOM here, so the same results can be tested in Node.
+
+import { diagnose, fitLine, fitWithout, curvatureCheck, isFlagged, isHighLeverage, rankByInfluence } from './fit.js';
+import { derive, slopeUnit } from './dataset.js';
+import { fmtUnc, fmtSig, oneIn, withUnit } from './format.js';
+
+export function analyze(dataset, presetId) {
+  const xs = dataset.points.map((p) => p.x);
+  const ys = dataset.points.map((p) => p.y);
+  const ws = dataset.weighted ? dataset.points.map((p) => 1 / (p.sigma * p.sigma)) : null;
+  const diag = diagnose(xs, ys, ws);
+  const sUnit = slopeUnit(dataset.axis.yUnit, dataset.axis.xUnit);
+  const derivedAll = diag.fit.ok ? derive(presetId, diag.fit.slope, diag.fit.seSlope, sUnit) : null;
+  const curvature = curvatureCheck(xs, ys, ws);
+  let influenceOrder = diag.fit.ok ? rankByInfluence(diag.points) : [];
+  const resultChanges = diag.points.map((pt) => {
+    if (pt.slopeWithout === null) return null;
+    if (derivedAll && !derivedAll.error) {
+      const w = derive(presetId, pt.slopeWithout, null, sUnit);
+      return w && !w.error ? w.value - derivedAll.value : null;
+    }
+    return -pt.dSlope;
+  });
+  if (derivedAll && !derivedAll.error) {
+    const key = (i) => (diag.points[i].soleSupport ? Infinity : resultChanges[i] === null ? -1 : Math.abs(resultChanges[i]));
+    influenceOrder = [...influenceOrder].sort((a, b) => key(b) - key(a) || a - b);
+  }
+  const flagged = diag.points.filter(isFlagged).map((p) => p.index);
+  return { xs, ys, ws, diag, sUnit, derivedAll, curvature, influenceOrder, resultChanges, flagged, presetId };
+}
+
+/** Full comparison of the all-points fit with the fit that leaves out point `index`. */
+export function compare(analysis, dataset, index) {
+  const { xs, ys, ws, diag, sUnit, presetId } = analysis;
+  const without = fitWithout(xs, ys, ws, index);
+  const derivedWithout = without.ok ? derive(presetId, without.slope, without.seSlope, sUnit) : null;
+  return { index, point: dataset.points[index], diag: diag.points[index], all: diag.fit, without, derivedAll: analysis.derivedAll, derivedWithout };
+}
+
+/** Fit using only the points the student has not excluded. */
+export function finalFit(analysis, excludedIndices) {
+  const keep = (_, i) => !excludedIndices.has(i);
+  const fit = fitLine(analysis.xs.filter(keep), analysis.ys.filter(keep), analysis.ws ? analysis.ws.filter(keep) : null);
+  const derived = fit.ok ? derive(analysis.presetId, fit.slope, fit.seSlope, analysis.sUnit) : null;
+  return { fit, derived };
+}
+
+/** The headline quantity: the derived result if there is one, else the slope. */
+export function headline(fit, derived, sUnit) {
+  if (derived && !derived.error) return { symbol: derived.symbol, value: derived.value, se: derived.se, unit: derived.unit };
+  return { symbol: 'slope', value: fit.slope, se: fit.seSlope, unit: sUnit };
+}
+
+/** Plain-language reasons a point stands out. Each reason names the number behind it. */
+export function reasonsFor(analysis, dataset, index) {
+  const pt = analysis.diag.points[index];
+  const n = analysis.diag.fit.n;
+  const out = [];
+  if (isFlagged(pt)) {
+    const t = pt.externallyStudentized;
+    const dir = t > 0 ? 'above' : 'below';
+    const size = Number.isFinite(t) ? `${Math.abs(t).toFixed(1)} standard errors` : 'far';
+    out.push({
+      kind: 'outlier',
+      text: `Sits ${size} ${dir} the line fitted to the other points. If nothing had gone wrong, a gap this large would appear by chance in ${oneIn(pt.pBonferroni)} datasets of ${n} points (Bonferroni-corrected outlier test).`,
+    });
+  }
+  if (isHighLeverage(pt.leverage, n)) {
+    out.push({
+      kind: 'leverage',
+      text: `Its x value is near the edge of the data, so it pulls the line harder than most points (leverage ${pt.leverage.toFixed(2)}; the average is ${(2 / n).toFixed(2)}).`,
+    });
+  }
+  if (pt.soleSupport) {
+    out.push({ kind: 'sole', text: 'Every other point has the same x value, so without this point the slope cannot be computed at all.' });
+  } else if (pt.dSlope !== null && analysis.diag.fit.seSlope) {
+    const shift = Math.abs(pt.slopeShiftInSE);
+    if (analysis.influenceOrder[0] === index) {
+      out.push({ kind: 'influence', text: `Removing it changes the result more than removing any other point would (the slope moves by ${shift.toFixed(2)} standard errors).` });
+    }
+  }
+  return out;
+}
+
+/** One sentence describing the fitted line in the student's units. */
+export function describeFit(fit, axis, sUnit) {
+  if (!fit.ok) return fit.message;
+  const amount = fmtSig(Math.abs(fit.slope), 3);
+  const yu = axis.yUnit ? ` ${axis.yUnit}` : '';
+  const verb = fit.slope >= 0 ? 'adds' : 'takes away';
+  const step = axis.xUnit ? `Each extra 1 ${axis.xUnit} of ${axis.xName}` : `Each increase of 1 in ${axis.xName}`;
+  return `${step} ${verb} about ${amount}${yu} ${fit.slope >= 0 ? 'to' : 'from'} ${axis.yName}.`;
+}
+
+export function fmtQuantity(q) {
+  if (!q) return '—';
+  return withUnit(fmtUnc(q.value, q.se), q.unit);
+}

@@ -1,0 +1,53 @@
+name: Test and deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Unit tests
+        run: npm test
+      - name: Exact-arithmetic cross-check (Python standard library only)
+        run: |
+          node scripts/dump-diagnostics.mjs > verify/cases.json
+          python3 verify/exact_check.py verify/cases.json
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Stamp the commit into the site
+        run: |
+          SHORT="${GITHUB_SHA::7}"
+          printf '{"commit":"%s","builtAt":"%s"}\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > site/version.json
+          # Version every module and stylesheet URL so a cached old file can never mix with new ones.
+          sed -i -E "s#(from '\./[a-z-]+\.js)'#\1?v=${SHORT}'#g" site/js/*.js
+          sed -i -E "s#(src=\"js/app\.js)\"#\1?v=${SHORT}\"#; s#(href=\"css/styles\.css)\"#\1?v=${SHORT}\"#" site/index.html
+          grep -c "?v=${SHORT}" site/index.html site/js/*.js
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5

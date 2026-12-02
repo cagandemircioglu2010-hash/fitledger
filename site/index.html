@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FitLedger: which lab measurement moves your result?</title>
+  <meta name="description" content="Import lab data, see which measurement changes your fitted result most, compare with and without it, and export a chart and a record of your decision. Free, no sign-in; data stays in your browser.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the analysis</a>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="FitLedger home">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="7" class="logo-bg"/>
+        <path d="M6 24 L26 9" class="logo-line"/>
+        <circle cx="9" cy="21.5" r="2.4" class="logo-dot"/>
+        <circle cx="15" cy="17.3" r="2.4" class="logo-dot"/>
+        <circle cx="21" cy="12.8" r="2.4" class="logo-dot"/>
+        <circle cx="18.5" cy="22.5" r="2.6" class="logo-flag"/>
+        <circle cx="18.5" cy="22.5" r="5" class="logo-ring"/>
+      </svg>
+      <span class="brand-name">FitLedger</span>
+    </a>
+    <p class="tagline">Which lab measurement moves your result?</p>
+    <nav class="topnav" aria-label="Page">
+      <a href="#how">How it works</a>
+      <a href="https://github.com/cagandemircioglu2010-hash/fitledger">Source</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="data-bar" aria-labelledby="data-h">
+      <h2 id="data-h" class="visually-hidden">Choose data</h2>
+      <div class="data-actions">
+        <div class="examples" role="group" aria-label="Examples">
+          <span class="group-label">Examples:</span>
+          <button type="button" class="chip" data-example="pendulum-planted" aria-pressed="false">Pendulum with a recording error</button>
+          <button type="button" class="chip" data-example="pendulum-clean" aria-pressed="false">Pendulum, clean</button>
+          <button type="button" class="chip" data-example="ohms-law-warming" aria-pressed="false">Ohm's law, warming resistor</button>
+        </div>
+        <div class="import" id="dropzone">
+          <label class="btn btn-primary" for="file-input">Import CSV…</label>
+          <input id="file-input" class="visually-hidden" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values">
+          <button type="button" class="btn" id="paste-toggle" aria-expanded="false" aria-controls="paste-panel">Paste data</button>
+          <span class="drop-hint">or drop a file here</span>
+        </div>
+      </div>
+      <div id="paste-panel" class="paste-panel" hidden>
+        <label for="paste-text">Paste rows from a spreadsheet. Put column names in the first row.</label>
+        <textarea id="paste-text" rows="6" spellcheck="false" placeholder="length_m&#9;period_s&#10;0.20&#9;0.897&#10;0.30&#9;1.099"></textarea>
+        <div class="row-actions">
+          <button type="button" class="btn btn-primary" id="paste-use">Use pasted data</button>
+          <button type="button" class="btn" id="paste-cancel">Cancel</button>
+        </div>
+      </div>
+      <div id="error" class="alert" role="alert" hidden></div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <div id="banner" class="banner"></div>
+
+    <details id="columns" class="card columns">
+      <summary><span>Columns, units and result</span> <span id="columns-summary" class="muted"></span></summary>
+      <form id="mapping" class="mapping" autocomplete="off">
+        <fieldset>
+          <legend>Horizontal axis (x)</legend>
+          <label>Column <select id="m-x"></select></label>
+          <label>Unit <input id="m-xunit" type="text" size="6" placeholder="e.g. m"></label>
+          <label>Plot <select id="m-xt"></select></label>
+        </fieldset>
+        <fieldset>
+          <legend>Vertical axis (y)</legend>
+          <label>Column <select id="m-y"></select></label>
+          <label>Unit <input id="m-yunit" type="text" size="6" placeholder="e.g. s"></label>
+          <label>Plot <select id="m-yt"></select></label>
+        </fieldset>
+        <fieldset>
+          <legend>Optional</legend>
+          <label>Point names <select id="m-label"></select></label>
+          <label>Uncertainty in y <select id="m-sigma"></select></label>
+          <label>Result from slope <select id="m-preset"></select></label>
+        </fieldset>
+      </form>
+      <p id="mapping-error" class="field-error" hidden></p>
+    </details>
+
+    <div class="layout">
+      <div class="col-main">
+        <section class="card chart-card" aria-labelledby="chart-h">
+          <div class="card-head">
+            <h2 id="chart-h">Data and fit</h2>
+            <p class="hint">Click a point, or use the table below, to compare the fit without it.</p>
+          </div>
+          <div id="chart" class="chart"></div>
+          <div id="tooltip" class="tooltip" hidden></div>
+        </section>
+        <section class="card" aria-labelledby="fit-h">
+          <h2 id="fit-h">Result with all points</h2>
+          <div id="fit-summary"></div>
+        </section>
+      </div>
+      <div class="col-side">
+        <section class="card compare-card" id="compare-card" aria-labelledby="compare-h">
+          <h2 id="compare-h" tabindex="-1">With and without one point</h2>
+          <div id="compare"></div>
+        </section>
+        <section class="card" aria-labelledby="final-h">
+          <h2 id="final-h">Your decisions and export</h2>
+          <div id="final"></div>
+          <div class="export" role="group" aria-label="Export">
+            <button type="button" class="btn btn-primary" id="export-png">Chart (PNG)</button>
+            <button type="button" class="btn" id="export-record">Record (.md)</button>
+            <button type="button" class="btn" id="export-original">Original data</button>
+          </div>
+          <p class="muted small">The original file is exported byte-for-byte unchanged. Everything runs in your browser; nothing is uploaded.</p>
+        </section>
+      </div>
+    </div>
+
+    <section class="card" aria-labelledby="table-h">
+      <div class="card-head">
+        <h2 id="table-h">Every point</h2>
+        <div class="segmented" role="group" aria-label="Sort points">
+          <button type="button" class="seg" data-sort="influence" aria-pressed="true">Most influential first</button>
+          <button type="button" class="seg" data-sort="file" aria-pressed="false">File order</button>
+        </div>
+      </div>
+      <div id="points" class="table-wrap" tabindex="0" role="region" aria-label="Points table, scrolls sideways on small screens"></div>
+      <div id="skipped"></div>
+    </section>
+
+    <section id="how" class="card how" aria-labelledby="how-h">
+      <h2 id="how-h">How it works</h2>
+      <div class="how-grid">
+        <div>
+          <h3>The fit</h3>
+          <p>A straight line by least squares. The ± values are one standard error, estimated from how far the points scatter around the line. If you choose an uncertainty column, the fit is weighted by 1/σ² and the ± values come from your uncertainties; reduced χ² tells you whether those uncertainties match the scatter (about 1 is good).</p>
+        </div>
+        <div>
+          <h3>Influence</h3>
+          <p>For every point, FitLedger computes exactly how the slope would change if that point were left out. It doesn't refit 24 times; it uses closed-form leave-one-out formulas, checked against brute-force refits in the tests. <strong>Leverage</strong> measures how far a point's x value is from the middle. Points near the edges pull the line harder.</p>
+        </div>
+        <div>
+          <h3>Flags</h3>
+          <p>A point is flagged when its <strong>studentized residual</strong> is too large to be chance. That residual is the gap between the point and the line fitted to all the other points, measured in standard errors. The test is corrected for checking many points at once (Bonferroni, 5% level), so a clean dataset raises a false flag at most about 1 time in 20.</p>
+        </div>
+        <div>
+          <h3>Why decide before seeing the answer?</h3>
+          <p>If you know the textbook value, it is tempting to drop whichever points move you toward it. Physicists call the fix <em>blind analysis</em>. FitLedger keeps any reference value hidden until you have recorded a decision and its reason.</p>
+        </div>
+      </div>
+      <p class="muted small">Statistics can show that a point is unusual. They can't show that it is wrong. Exclude a measurement only for a reason from the experiment itself, and report that you did.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>FitLedger · built for BUILD 4 ALL 2026 · <span id="version">version loading…</span> · <a href="https://github.com/cagandemircioglu2010-hash/fitledger/blob/main/docs/EVALUATION.md">How it was tested</a> · MIT licence</p>
+  </footer>
+</body>
+</html>

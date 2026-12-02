@@ -1,7 +1,7 @@
 // Turn a parsed table plus the user's column choices into fit-ready points.
 // The imported table is never modified: every point keeps a reference to its source line.
 
-import { parseNumber } from './csv.js';
+import { parseNumber, splitNameAndUnit } from './csv.js';
 
 const wrap = (u) => (/[/\s·*]/.test(u) ? `(${u})` : u);
 
@@ -152,15 +152,16 @@ export function buildDataset(table, mapping) {
   const xT = TRANSFORMS[mapping.xTransform || 'none'];
   const yT = TRANSFORMS[mapping.yTransform || 'none'];
   const header = (c) => table.headers[c] ?? `Column ${c + 1}`;
-  const xBase = mapping.xName || header(mapping.xCol);
-  const yBase = mapping.yName || header(mapping.yCol);
+  const axisName = (c) => splitNameAndUnit(header(c)).label || header(c);
+  const xBase = axisName(mapping.xCol);
+  const yBase = axisName(mapping.yCol);
   const weighted = mapping.sigmaCol !== null && mapping.sigmaCol !== undefined;
   const points = [];
   const skipped = [];
   table.rows.forEach((r, rowIndex) => {
     const label =
       mapping.labelCol !== null && mapping.labelCol !== undefined && String(r.cells[mapping.labelCol]).trim() !== ''
-        ? `${mapping.labelName || header(mapping.labelCol)} ${String(r.cells[mapping.labelCol]).trim()}`
+        ? `${axisName(mapping.labelCol)} ${String(r.cells[mapping.labelCol]).trim()}`
         : `line ${r.line}`;
     const skip = (reason) => skipped.push({ rowIndex, line: r.line, label, reason });
     const xRaw = parseNumber(r.cells[mapping.xCol], table.decimal);

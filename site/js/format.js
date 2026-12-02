@@ -60,5 +60,5 @@ export function oneIn(p) {
 }
 
 export function withUnit(text, unit) {
-  return unit ? `${text} ${unit}` : text;
+  return unit ? `${text}\u00a0${unit}` : text;
 }

@@ -10,7 +10,7 @@
     "examples": "node scripts/generate-examples.mjs",
     "eval": "node scripts/eval-detection.mjs",
     "dump": "node scripts/dump-diagnostics.mjs",
-    "serve": "python3 -m http.server 8765 --directory site"
+    "serve": "python3 scripts/serve.py 8765"
   },
   "engines": {
     "node": ">=20"

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FitLedger demo video</title>
+  <meta name="description" content="A 2:41 narrated walkthrough of FitLedger, recorded from the live site.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light dark; --bg: #f3f2ee; --ink: #0b0b0b; --ink-2: #52514e; --accent: #1c5cab; --card: #fcfcfb; --border: #dedcd5; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #121211; --ink: #f0efec; --ink-2: #c3c2b7; --accent: #6da7ec; --card: #1a1a19; --border: #33332f; } }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 1040px; margin: 0 auto; padding: 20px clamp(12px, 3vw, 24px) 40px; }
+    h1 { font-size: 1.5rem; margin: 6px 0 4px; }
+    p { margin: 6px 0; color: var(--ink-2); }
+    a { color: var(--accent); }
+    video { display: block; width: 100%; height: auto; margin: 14px 0; border-radius: 12px; background: #000; border: 1px solid var(--border); }
+    .links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="../">← Open FitLedger</a></p>
+    <h1>FitLedger demo video (2:41)</h1>
+    <p>A recorded walkthrough of the live site, with burned-in captions. The narration uses an open-source text-to-speech voice (Kokoro-82M).</p>
+    <video controls preload="metadata" poster="poster.jpg" playsinline>
+      <source src="fitledger-demo.mp4" type="video/mp4">
+      Your browser can't play this video. <a href="fitledger-demo.mp4">Download the MP4</a>.
+    </video>
+    <p class="links">
+      <a href="fitledger-demo.mp4" download>Download MP4 (23 MB)</a>
+      <a href="fitledger-demo-captions.srt" download>Captions (SRT)</a>
+      <a href="https://github.com/cagandemircioglu2010-hash/fitledger">Source code</a>
+    </p>
+  </main>
+</body>
+</html>

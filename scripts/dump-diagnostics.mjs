@@ -11,7 +11,7 @@ import { mulberry32, gaussian } from './sim.mjs';
 const example = (name) => readFileSync(fileURLToPath(new URL(`../site/examples/${name}`, import.meta.url)), 'utf8');
 
 const datasets = [];
-datasets.push({ name: 'hand-worked 5 points', xs: [1, 2, 3, 4, 5], ys: [2.0, 4.1, 5.9, 8.2, 9.8], ws: null });
+datasets.push({ name: 'hand-worked 5 points', xs: [1, 2, 3, 4, 5], ys: [2.0, 4.1, 5.9, 8.2, 9.8], ws: null, relative: false });
 
 for (const [name, transform] of [
   ['pendulum-planted.csv', 'square'],
@@ -20,7 +20,8 @@ for (const [name, transform] of [
 ]) {
   const t = parseCsv(example(name));
   const d = buildDataset(t, { ...suggestMapping(t), yTransform: transform });
-  datasets.push({ name: `${name} (y ${transform})`, xs: d.points.map((p) => p.x), ys: d.points.map((p) => p.y), ws: null });
+  const ws = d.weighted ? d.points.map((p) => p.weight) : null;
+  datasets.push({ name: `${name} (y ${transform}, weighting ${d.weighting})`, xs: d.points.map((p) => p.x), ys: d.points.map((p) => p.y), ws, relative: d.weighting === 'transform' });
 }
 
 const rand = mulberry32(99);
@@ -32,18 +33,20 @@ for (let k = 0; k < 30; k++) {
   const ys = xs.map((x) => 3 - 0.4 * (x - offset) / scale + gaussian(rand) * (0.2 + rand()));
   if (k % 3 === 0) ys[Math.floor(rand() * n)] += 4;
   const weighted = k >= 20;
+  const relative = k >= 26;
   const ws = weighted ? xs.map(() => 1 / (0.05 + rand()) ** 2) : null;
-  datasets.push({ name: `random #${k + 1} (n=${n}${weighted ? ', weighted' : ''}${scale !== 1 ? `, x scale ${scale}` : ''}${offset ? ', x offset 1e6' : ''})`, xs, ys, ws });
+  datasets.push({ name: `random #${k + 1} (n=${n}${weighted ? (relative ? ', relative weights' : ', weighted') : ''}${scale !== 1 ? `, x scale ${scale}` : ''}${offset ? ', x offset 1e6' : ''})`, xs, ys, ws, relative });
 }
 
 const out = datasets.map((ds) => {
-  const d = diagnose(ds.xs, ds.ys, ds.ws);
+  const d = diagnose(ds.xs, ds.ys, ds.ws, { relative: ds.relative });
   const c = curvatureCheck(ds.xs, ds.ys, ds.ws);
   return {
     name: ds.name,
     xs: ds.xs,
     ys: ds.ys,
     ws: ds.ws,
+    relative: ds.relative,
     fit: {
       slope: d.fit.slope,
       intercept: d.fit.intercept,

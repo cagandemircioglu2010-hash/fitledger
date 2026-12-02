@@ -145,3 +145,20 @@ test('weighted fit uses the given uncertainties as absolute', () => {
   close(f.seSlope, Math.sqrt(1 / (100 * 5)), 1e-12, 'absolute SE');
   close(f.redChi2, f.sse / 2, 1e-12, 'reduced chi2');
 });
+
+test('relative weights: same line as absolute weights, uncertainty from the scatter', () => {
+  const xs = [0.2, 0.4, 0.6, 0.8, 1.0, 1.2];
+  const ys = [0.81, 1.6, 2.43, 3.2, 4.05, 4.81];
+  const ws = ys.map((y) => 1 / (2 * Math.sqrt(y)) ** 2);
+  const abs = fitLine(xs, ys, ws);
+  const rel = fitLine(xs, ys, ws, { relative: true });
+  close(rel.slope, abs.slope, 1e-14, 'slope');
+  close(rel.seSlope, Math.sqrt(rel.sse / (xs.length - 2) / rel.Sxx), 1e-12, 'scaled SE');
+  assert.equal(rel.redChi2, null, 'no chi-squared for relative weights');
+  assert.equal(rel.relative, true);
+  // Scaling every weight by a constant must not change anything for relative weights.
+  const rel10 = fitLine(xs, ys, ws.map((w) => w * 10), { relative: true });
+  close(rel10.seSlope, rel.seSlope, 1e-12, 'scale invariance');
+  const d = diagnose(xs, ys, ws, { relative: true });
+  d.points.forEach((p, i) => close(p.slopeWithout, fitWithout(xs, ys, ws, i, { relative: true }).slope, 1e-10, `LOO ${i}`));
+});

@@ -2,7 +2,7 @@
 // It states what was imported (with a fingerprint of the exact bytes), what was
 // compared, what the student decided and why, and what the app does not claim.
 
-import { headline, fmtQuantity, reasonsFor } from './analysis.js';
+import { headline, fmtQuantity, reasonsFor, describeWeighting } from './analysis.js';
 import { fmtUnc, fmtSig, withUnit } from './format.js';
 
 export async function sha256Hex(bytes) {
@@ -38,7 +38,7 @@ export function buildRecord(ctx) {
   L.push(`- SHA-256 of the exact bytes: \`${source.sha256}\``);
   if (source.synthetic) L.push(`- **Synthetic data.** ${source.synthetic}`);
   L.push(`- Read as ${source.delimiterName}-separated values with a decimal ${source.decimal === ',' ? 'comma' : 'point'}${source.encodingNote ? `; ${source.encodingNote}` : ''}.`);
-  L.push(`- Columns: x = ${dataset.axis.xName}${dataset.axis.xUnit ? ` [${dataset.axis.xUnit}]` : ''}, y = ${dataset.axis.yName}${dataset.axis.yUnit ? ` [${dataset.axis.yUnit}]` : ''}${dataset.weighted ? ', weighted by the uncertainty column' : ''}.`);
+  L.push(`- Columns: x = ${dataset.axis.xName}${dataset.axis.xUnit ? ` [${dataset.axis.xUnit}]` : ''}, y = ${dataset.axis.yName}${dataset.axis.yUnit ? ` [${dataset.axis.yUnit}]` : ''}.`);
   L.push(`- Rows used: ${dataset.points.length} of ${dataset.points.length + dataset.skipped.length}.`);
   for (const s of dataset.skipped) L.push(`  - Not used: ${s.label} (line ${s.line}): ${s.reason}.`);
   L.push('- FitLedger never changes the imported data. Every comparison below is computed on a copy.');
@@ -53,8 +53,8 @@ export function buildRecord(ctx) {
     L.push(`- Intercept: ${withUnit(fmtUnc(fit.intercept, fit.seIntercept), dataset.axis.yUnit)}`);
     if (analysis.derivedAll && !analysis.derivedAll.error) L.push(`- ${analysis.derivedAll.symbol}: ${fmtQuantity(analysis.derivedAll)}`);
     L.push(`- Points: ${fit.n}; R² = ${Number.isFinite(fit.r2) ? fit.r2.toFixed(4) : '—'}`);
-    if (fit.weighted) L.push(`- Weighted least squares; reduced χ² = ${fit.redChi2 === null ? '—' : fmtSig(fit.redChi2, 3)} (about 1 means the stated uncertainties match the scatter).`);
-    else L.push('- Unweighted least squares; uncertainties (±) are one standard error, estimated from the scatter about the line.');
+    L.push(`- ${describeWeighting(fit, dataset)}`);
+    if (fit.redChi2 !== null) L.push(`- Reduced χ² = ${fmtSig(fit.redChi2, 3)}.`);
     if (analysis.curvature.available) {
       L.push(
         analysis.curvature.pValue < 0.01

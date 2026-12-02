@@ -82,6 +82,7 @@
           <legend>Optional</legend>
           <label>Point names <select id="m-label"></select></label>
           <label>Uncertainty in y <select id="m-sigma"></select></label>
+          <label>Weights <select id="m-weight"></select></label>
           <label>Result from slope <select id="m-preset"></select></label>
         </fieldset>
       </form>
@@ -138,7 +139,7 @@
       <div class="how-grid">
         <div>
           <h3>The fit</h3>
-          <p>A straight line by least squares. The ± values are one standard error, estimated from how far the points scatter around the line. If you choose an uncertainty column, the fit is weighted by 1/σ² and the ± values come from your uncertainties; reduced χ² tells you whether those uncertainties match the scatter (about 1 is good).</p>
+          <p>A straight line by least squares. The ± values are one standard error, estimated from how far the points scatter around the line. If you plot a transformed value (such as period²), the points are weighted so that equal scatter in what you recorded counts equally. If you choose an uncertainty column, the fit is weighted by 1/σ² and the ± values come from your uncertainties; reduced χ² tells you whether they match the scatter (about 1 is good).</p>
         </div>
         <div>
           <h3>Influence</h3>
@@ -146,7 +147,7 @@
         </div>
         <div>
           <h3>Flags</h3>
-          <p>A point is flagged when its <strong>studentized residual</strong> is too large to be chance. That residual is the gap between the point and the line fitted to all the other points, measured in standard errors. The test is corrected for checking many points at once (Bonferroni, 5% level), so a clean dataset raises a false flag at most about 1 time in 20.</p>
+          <p>A point is flagged when its <strong>studentized residual</strong> is too large to be chance. That residual is the gap between the point and the line fitted to all the other points, measured in standard errors. The test is corrected for checking many points at once (Bonferroni, 5% level). In 4,000 simulated clean pendulum labs, it raised a false flag in 5.6% of them (about 1 in 18).</p>
         </div>
         <div>
           <h3>Why decide before seeing the answer?</h3>

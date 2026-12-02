@@ -33,7 +33,7 @@ def check(case):
     ys = [F(v) for v in case["ys"]]
     n = len(xs)
     ws = [F(v) for v in case["ws"]] if case["ws"] else [F(1)] * n
-    weighted = case["ws"] is not None
+    absolute = case["ws"] is not None and not case.get("relative")
     S = sum(ws)
     xbar = sum(w * x for w, x in zip(ws, xs)) / S
     ybar = sum(w * y for w, y in zip(ws, ys)) / S
@@ -44,8 +44,8 @@ def check(case):
     e = [y - a - b * x for x, y in zip(xs, ys)]
     sse = sum(w * r * r for w, r in zip(ws, e))
     s2 = sse / (n - 2)
-    var_b = (1 / Sxx) if weighted else s2 / Sxx
-    var_a = (1 / S + xbar ** 2 / Sxx) * (1 if weighted else s2)
+    var_b = (1 / Sxx) if absolute else s2 / Sxx
+    var_a = (1 / S + xbar ** 2 / Sxx) * (1 if absolute else s2)
 
     errs = {}
 

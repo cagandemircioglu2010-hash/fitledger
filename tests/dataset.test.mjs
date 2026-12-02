@@ -55,3 +55,18 @@ test('number formatting rounds value to the uncertainty', () => {
   assert.equal(oneIn(0.0001), 'about 1 in 10,000');
   assert.equal(oneIn(0), 'less than 1 in a billion');
 });
+
+test('weighting mode: transform → relative weights, sigma column → absolute, equal on request', () => {
+  const t = parseCsv('L,T,dT\n0.5,1.4,0.01\n1.0,2.0,0.02\n1.5,2.45,0.02\n');
+  const auto = buildDataset(t, { xCol: 0, yCol: 1, sigmaCol: null, yTransform: 'square' });
+  assert.equal(auto.weighting, 'transform');
+  assert.equal(auto.yBase, 'T');
+  assert.ok(Math.abs(auto.points[1].weight - 1 / (2 * 2.0) ** 2) < 1e-15);
+  assert.equal(buildDataset(t, { xCol: 0, yCol: 1, sigmaCol: null, yTransform: 'square', weighting: 'equal' }).weighting, 'none');
+  assert.equal(buildDataset(t, { xCol: 0, yCol: 1, sigmaCol: null, yTransform: 'none' }).weighting, 'none');
+  const given = buildDataset(t, { xCol: 0, yCol: 1, sigmaCol: 2, yTransform: 'square' });
+  assert.equal(given.weighting, 'given');
+  assert.ok(Math.abs(given.points[0].weight - 1 / (2 * 1.4 * 0.01) ** 2) < 1e-9);
+  const zero = buildDataset(parseCsv('x,y\n1,0\n2,1\n3,2\n'), { xCol: 0, yCol: 1, sigmaCol: null, yTransform: 'square' });
+  assert.match(zero.skipped[0].reason, /weight after the transform is undefined/);
+});

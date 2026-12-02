@@ -41,8 +41,9 @@ def check(case):
         # (statsmodels only exposes influence diagnostics on OLS results.)
         sw = np.sqrt(np.array(case["ws"]))
         res = sm.OLS(y * sw, X * sw[:, None]).fit()
-        # FitLedger treats sigmas as absolute: statsmodels' bse is scaled by the residual variance.
-        se = res.bse / np.sqrt(res.scale)
+        # Absolute sigmas: statsmodels' bse is scaled by the residual variance, so undo that.
+        # Relative weights: FitLedger also scales by the residual variance, like statsmodels.
+        se = res.bse if case.get("relative") else res.bse / np.sqrt(res.scale)
     else:
         res = sm.OLS(y, X).fit()
         se = res.bse

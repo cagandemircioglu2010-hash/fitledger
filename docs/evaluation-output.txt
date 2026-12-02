@@ -1,0 +1,20 @@
+Clean datasets (4000):
+  false alarm (any point flagged): FitLedger default 5.6%; same test without transform weighting 10.9%
+  ±1 SE covers true g: spreadsheet all points 65.9%, spreadsheet after dropping farthest point 57.4%, FitLedger all points 65.9%, FitLedger excluding flagged only 65.2%
+  farthest point from the trendline is also the one that moves g most: 41.1%
+  uncertainty after dropping the farthest point, relative to all points: ×0.899
+
+| Planted error | Position | Flag finds it | Another point flagged | Ranked #1 by t | Farthest from trendline | ±1 SE covers g (all points) | ±1 SE covers g (excluding flagged) |
+|---|---|---|---|---|---|---|---|
+| offset 0.2 s | middle (L = 0.5 m, run 11) | 9.6% | 2.4% | 41.7% | 36.3% | 71.1% | 69.2% |
+| offset 0.2 s | edge (L = 0.9 m, run 23) | 8.2% | 2.6% | 36.5% | 48.3% | 63.6% | 62.3% |
+| offset 0.3 s | middle (L = 0.5 m, run 11) | 32.1% | 0.8% | 75.2% | 69.2% | 74.7% | 70.1% |
+| offset 0.3 s | edge (L = 0.9 m, run 23) | 27.8% | 1.4% | 70.1% | 78.8% | 57.5% | 57.9% |
+| offset 0.5 s | middle (L = 0.5 m, run 11) | 89.0% | 0.0% | 99.4% | 98.4% | 82.8% | 67.4% |
+| offset 0.5 s | edge (L = 0.9 m, run 23) | 86.8% | 0.3% | 98.5% | 99.1% | 46.0% | 64.7% |
+| offset 1.0 s | middle (L = 0.5 m, run 11) | 100.0% | 0.0% | 100.0% | 100.0% | 95.9% | 68.6% |
+| offset 1.0 s | edge (L = 0.9 m, run 23) | 100.0% | 0.0% | 100.0% | 100.0% | 23.6% | 67.3% |
+| miscount (9 swings) | middle (L = 0.5 m, run 11) | 100.0% | 0.0% | 100.0% | 100.0% | 99.1% | 66.5% |
+| miscount (9 swings) | edge (L = 0.9 m, run 23) | 100.0% | 0.0% | 100.0% | 100.0% | 1.2% | 67.3% |
+
+1.6 s

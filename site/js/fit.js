@@ -2,10 +2,13 @@
 // Pure functions, no DOM. Every formula here is checked against exact rational
 // arithmetic (verify/exact_check.py) and statsmodels (verify/statsmodels_check.py).
 //
-// Model: y = intercept + slope * x, optionally weighted with w_i = 1 / sigma_i^2.
-// Unweighted fits take their uncertainty from the scatter of the data.
-// Weighted fits treat the given sigmas as absolute (the usual physics-lab convention)
-// and report reduced chi-squared so the student can see whether the sigmas are realistic.
+// Model: y = intercept + slope * x, optionally weighted.
+// - Unweighted fits take their uncertainty from the scatter of the data.
+// - Weights from a sigma column (w = 1/sigma^2) are treated as absolute (the usual
+//   physics-lab convention); reduced chi-squared shows whether the sigmas are realistic.
+// - Relative weights ({ relative: true }) only set how much each point counts, e.g. after
+//   squaring a period the scatter grows with the period; uncertainty then comes from the
+//   scatter, as in an unweighted fit.
 
 import { tTwoSided } from './stats.js';
 
@@ -31,13 +34,14 @@ function failure(code, message) {
  * @param {number[]} ys
  * @param {number[]|null} ws optional weights (1/sigma^2); null for an unweighted fit
  */
-export function fitLine(xs, ys, ws = null) {
+export function fitLine(xs, ys, ws = null, { relative = false } = {}) {
   const n = xs.length;
   if (ys.length !== n || (ws && ws.length !== n)) throw new Error('fitLine: arrays differ in length');
   if (n === 0) return failure('no-points', 'There are no usable points to fit.');
   if (n === 1) return failure('one-point', 'Only one usable point. A line needs at least two.');
   const weighted = Array.isArray(ws);
   const w = weighted ? ws : new Array(n).fill(1);
+  const absolute = weighted && !relative;
 
   const S = accurateSum(w);
   // Corrected two-pass means: the second pass removes the rounding error of the first,
@@ -70,7 +74,7 @@ export function fitLine(xs, ys, ws = null) {
   const dof = n - 2;
   const r2 = Syy > 0 ? 1 - sse / Syy : NaN;
 
-  const base = { ok: true, n, weighted, slope, intercept, xbar, ybar, S, Sxx, Syy, residuals, sse, dof, r2 };
+  const base = { ok: true, n, weighted, relative: weighted && relative, slope, intercept, xbar, ybar, S, Sxx, Syy, residuals, sse, dof, r2 };
   if (dof < 1) {
     return {
       ...base,
@@ -89,7 +93,7 @@ export function fitLine(xs, ys, ws = null) {
   let varSlope;
   let varIntercept;
   let cov;
-  if (weighted) {
+  if (absolute) {
     varSlope = 1 / Sxx;
     varIntercept = 1 / S + (xbar * xbar) / Sxx;
     cov = -xbar / Sxx;
@@ -105,8 +109,8 @@ export function fitLine(xs, ys, ws = null) {
     seSlope: Math.sqrt(varSlope),
     seIntercept: Math.sqrt(varIntercept),
     covSlopeIntercept: cov,
-    chi2: weighted ? sse : null,
-    redChi2: weighted ? sse / dof : null,
+    chi2: absolute ? sse : null,
+    redChi2: absolute ? sse / dof : null,
     note: null,
   };
 }
@@ -119,8 +123,8 @@ export function fitLine(xs, ys, ws = null) {
  *   dSlope = slope - slope_without_i, dIntercept likewise, slopeWithout, interceptWithout,
  *   dfbetasSlope (scaled by the deleted-residual standard error).
  */
-export function diagnose(xs, ys, ws = null) {
-  const fit = fitLine(xs, ys, ws);
+export function diagnose(xs, ys, ws = null, opts = {}) {
+  const fit = fitLine(xs, ys, ws, opts);
   if (!fit.ok) return { fit, points: [], outlierTestAvailable: false };
   const n = fit.n;
   const p = 2;
@@ -217,9 +221,9 @@ export function rankByOutlierness(points) {
 }
 
 /** Refit without one point (brute force). Used for the comparison view. */
-export function fitWithout(xs, ys, ws, index) {
+export function fitWithout(xs, ys, ws, index, opts = {}) {
   const keep = (_, i) => i !== index;
-  return fitLine(xs.filter(keep), ys.filter(keep), ws ? ws.filter(keep) : null);
+  return fitLine(xs.filter(keep), ys.filter(keep), ws ? ws.filter(keep) : null, opts);
 }
 
 // Solve a small dense linear system with partial pivoting. Returns null if singular.

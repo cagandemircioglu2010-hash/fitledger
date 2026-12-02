@@ -155,7 +155,11 @@ export function buildDataset(table, mapping) {
   const axisName = (c) => splitNameAndUnit(header(c)).label || header(c);
   const xBase = axisName(mapping.xCol);
   const yBase = axisName(mapping.yCol);
-  const weighted = mapping.sigmaCol !== null && mapping.sigmaCol !== undefined;
+  const hasSigma = mapping.sigmaCol !== null && mapping.sigmaCol !== undefined;
+  // 'given': weights 1/sigma^2 from the uncertainty column (absolute).
+  // 'transform': equal scatter in the recorded y, carried through the transform (relative).
+  // 'none': every point counts equally.
+  const weighting = hasSigma ? 'given' : mapping.weighting !== 'equal' && (mapping.yTransform || 'none') !== 'none' ? 'transform' : 'none';
   const points = [];
   const skipped = [];
   table.rows.forEach((r, rowIndex) => {
@@ -174,23 +178,33 @@ export function buildDataset(table, mapping) {
     if (!yT.valid(yRaw)) return skip(`${yBase}: ${yT.invalid}`);
     let sigmaRaw = null;
     let sigma = null;
-    if (weighted) {
+    let weight = 1;
+    if (weighting === 'transform') {
+      const d = Math.abs(yT.deriv(yRaw));
+      if (!(d > 0) || !Number.isFinite(d)) return skip(`${yBase} is zero, so its weight after the transform is undefined`);
+      weight = 1 / (d * d);
+    }
+    if (hasSigma) {
       sigmaRaw = parseNumber(r.cells[mapping.sigmaCol], table.decimal);
       if (sigmaRaw === null) return skip('uncertainty is empty');
       if (Number.isNaN(sigmaRaw)) return skip(`uncertainty is not a number ("${String(r.cells[mapping.sigmaCol]).trim()}")`);
       if (!(sigmaRaw > 0)) return skip('uncertainty must be greater than zero');
       sigma = Math.abs(yT.deriv(yRaw)) * sigmaRaw;
       if (!(sigma > 0) || !Number.isFinite(sigma)) return skip('uncertainty becomes zero or undefined after the transform');
+      weight = 1 / (sigma * sigma);
     }
     const x = xT.apply(xRaw);
     const y = yT.apply(yRaw);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return skip('value is too large after the transform');
-    points.push({ rowIndex, line: r.line, label, xRaw, yRaw, sigmaRaw, x, y, sigma });
+    points.push({ rowIndex, line: r.line, label, xRaw, yRaw, sigmaRaw, x, y, sigma, weight });
   });
   return {
     points,
     skipped,
-    weighted,
+    weighted: weighting !== 'none',
+    weighting,
+    transformLabel: yT.label,
+    yBase,
     axis: {
       xName: xT.name(xBase),
       yName: yT.name(yBase),

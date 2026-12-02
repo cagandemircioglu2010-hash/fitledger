@@ -1,7 +1,7 @@
 // FitLedger UI: state, loading, rendering and events.
 import { parseCsv, suggestMapping, profileColumns, splitNameAndUnit, CsvError } from './csv.js';
 import { buildDataset, TRANSFORMS, PRESETS, derive } from './dataset.js';
-import { analyze, compare, finalFit, headline, reasonsFor, describeFit, fmtQuantity } from './analysis.js';
+import { analyze, compare, finalFit, headline, reasonsFor, describeFit, describeWeighting, fmtQuantity } from './analysis.js';
 import { isFlagged } from './fit.js';
 import { renderChart, svgToPngBlob, PALETTES } from './chart.js';
 import { buildRecord, sha256Hex } from './record.js';
@@ -107,6 +107,7 @@ function mappingFromNames(table, map) {
     xCol: x,
     yCol: y,
     sigmaCol: map.sigma ? col(map.sigma) : null,
+    weighting: 'auto',
     xTransform: map.xTransform || 'none',
     yTransform: map.yTransform || 'none',
     xUnit: x !== null ? prof[x].unit : '',
@@ -143,7 +144,7 @@ async function loadSource({ name, kind, bytes, exampleId = null }) {
       if (s.xCol === null || s.yCol === null) {
         throw new CsvError('no-numbers', 'FitLedger could not find two columns of numbers in this file. Check that the values are numbers without units in the cells (put units in the header, like "length (m)").');
       }
-      mapping = { labelCol: s.labelCol, xCol: s.xCol, yCol: s.yCol, sigmaCol: s.sigmaCol, xTransform: 'none', xUnit: s.xUnit, yUnit: s.yUnit, ...guessPreset(s, table) };
+      mapping = { labelCol: s.labelCol, xCol: s.xCol, yCol: s.yCol, sigmaCol: s.sigmaCol, weighting: 'auto', xTransform: 'none', xUnit: s.xUnit, yUnit: s.yUnit, ...guessPreset(s, table) };
     }
     const dataset = buildDataset(table, mapping);
     const sha256 = await fingerprint(bytes);
@@ -299,6 +300,8 @@ function renderMapping() {
   $('m-xt').innerHTML = options(tr, m.xTransform);
   $('m-yt').innerHTML = options(tr, m.yTransform);
   $('m-preset').innerHTML = options(Object.entries(PRESETS).map(([k, p]) => [k, p.label]), m.preset);
+  $('m-weight').innerHTML = options([['auto', 'Automatic (recommended)'], ['equal', 'Equal weights']], m.weighting);
+  $('m-weight').disabled = m.sigmaCol !== null;
   if (document.activeElement !== $('m-xunit')) $('m-xunit').value = m.xUnit;
   if (document.activeElement !== $('m-yunit')) $('m-yunit').value = m.yUnit;
   const err = $('mapping-error');
@@ -368,8 +371,7 @@ function renderFitSummary() {
       }</dl>`
     );
     if (fit.note) parts.push(`<p class="note">${esc(fit.note)}</p>`);
-    else if (fit.weighted) parts.push('<p class="muted small">± comes from your uncertainty column (weighted fit). Reduced χ² near 1 means those uncertainties match the scatter; much larger means they are too small or the model is wrong.</p>');
-    else parts.push('<p class="muted small">± is one standard error, estimated from how far the points scatter around the line.</p>');
+    else parts.push(`<p class="muted small">${esc(describeWeighting(fit, d))}</p>`);
     const c = a.curvature;
     if (c.available) {
       parts.push(
@@ -649,6 +651,7 @@ function onMappingChange(ev) {
   m.xTransform = val('m-xt');
   m.yTransform = val('m-yt');
   m.preset = val('m-preset');
+  m.weighting = val('m-weight');
   const prof = profileColumns(state.table);
   if (ev.target.id === 'm-x' && m.xCol !== prevX) m.xUnit = prof[m.xCol].unit;
   else m.xUnit = $('m-xunit').value.trim();

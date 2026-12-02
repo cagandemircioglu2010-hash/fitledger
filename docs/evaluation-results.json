@@ -1,0 +1,143 @@
+{
+  "generatedBy": "scripts/eval-detection.mjs",
+  "setup": {
+    "lengths": [
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "trialsPerLength": 3,
+    "sigmaT10": 0.1,
+    "trueG": 9.81,
+    "trialsPerCondition": 4000
+  },
+  "clean": {
+    "trials": 4000,
+    "falseAlarmRate": 5.625,
+    "falseAlarmRateIfUnweighted": 10.875,
+    "coverageSpreadsheetAllPoints": 65.9,
+    "coverageSpreadsheetDropFarthest": 57.425,
+    "coverageFitLedgerAllPoints": 65.9,
+    "coverageFitLedgerExcludeFlaggedOnly": 65.225,
+    "farthestIsMostInfluential": 41.1,
+    "meanUncertaintyRatioAfterDroppingFarthest": 0.8987361233778692
+  },
+  "planted": [
+    {
+      "error": "offset 0.2 s",
+      "position": "middle (L = 0.5 m, run 11)",
+      "trials": 4000,
+      "flagFindsPlanted": 9.6,
+      "otherPointFlagged": 2.4,
+      "topRankIsPlanted": 41.7,
+      "farthestFromLineIsPlanted": 36.275,
+      "coverageAllPoints": 71.075,
+      "coverageAfterExcludingFlagged": 69.15
+    },
+    {
+      "error": "offset 0.2 s",
+      "position": "edge (L = 0.9 m, run 23)",
+      "trials": 4000,
+      "flagFindsPlanted": 8.15,
+      "otherPointFlagged": 2.65,
+      "topRankIsPlanted": 36.55,
+      "farthestFromLineIsPlanted": 48.275,
+      "coverageAllPoints": 63.575,
+      "coverageAfterExcludingFlagged": 62.275
+    },
+    {
+      "error": "offset 0.3 s",
+      "position": "middle (L = 0.5 m, run 11)",
+      "trials": 4000,
+      "flagFindsPlanted": 32.1,
+      "otherPointFlagged": 0.775,
+      "topRankIsPlanted": 75.175,
+      "farthestFromLineIsPlanted": 69.15,
+      "coverageAllPoints": 74.7,
+      "coverageAfterExcludingFlagged": 70.075
+    },
+    {
+      "error": "offset 0.3 s",
+      "position": "edge (L = 0.9 m, run 23)",
+      "trials": 4000,
+      "flagFindsPlanted": 27.825,
+      "otherPointFlagged": 1.375,
+      "topRankIsPlanted": 70.1,
+      "farthestFromLineIsPlanted": 78.85,
+      "coverageAllPoints": 57.55,
+      "coverageAfterExcludingFlagged": 57.85
+    },
+    {
+      "error": "offset 0.5 s",
+      "position": "middle (L = 0.5 m, run 11)",
+      "trials": 4000,
+      "flagFindsPlanted": 88.975,
+      "otherPointFlagged": 0,
+      "topRankIsPlanted": 99.4,
+      "farthestFromLineIsPlanted": 98.4,
+      "coverageAllPoints": 82.775,
+      "coverageAfterExcludingFlagged": 67.375
+    },
+    {
+      "error": "offset 0.5 s",
+      "position": "edge (L = 0.9 m, run 23)",
+      "trials": 4000,
+      "flagFindsPlanted": 86.775,
+      "otherPointFlagged": 0.275,
+      "topRankIsPlanted": 98.475,
+      "farthestFromLineIsPlanted": 99.125,
+      "coverageAllPoints": 45.95,
+      "coverageAfterExcludingFlagged": 64.725
+    },
+    {
+      "error": "offset 1.0 s",
+      "position": "middle (L = 0.5 m, run 11)",
+      "trials": 4000,
+      "flagFindsPlanted": 100,
+      "otherPointFlagged": 0,
+      "topRankIsPlanted": 100,
+      "farthestFromLineIsPlanted": 100,
+      "coverageAllPoints": 95.875,
+      "coverageAfterExcludingFlagged": 68.6
+    },
+    {
+      "error": "offset 1.0 s",
+      "position": "edge (L = 0.9 m, run 23)",
+      "trials": 4000,
+      "flagFindsPlanted": 100,
+      "otherPointFlagged": 0,
+      "topRankIsPlanted": 100,
+      "farthestFromLineIsPlanted": 100,
+      "coverageAllPoints": 23.575,
+      "coverageAfterExcludingFlagged": 67.275
+    },
+    {
+      "error": "miscount (9 swings)",
+      "position": "middle (L = 0.5 m, run 11)",
+      "trials": 4000,
+      "flagFindsPlanted": 100,
+      "otherPointFlagged": 0,
+      "topRankIsPlanted": 100,
+      "farthestFromLineIsPlanted": 100,
+      "coverageAllPoints": 99.075,
+      "coverageAfterExcludingFlagged": 66.5
+    },
+    {
+      "error": "miscount (9 swings)",
+      "position": "edge (L = 0.9 m, run 23)",
+      "trials": 4000,
+      "flagFindsPlanted": 100,
+      "otherPointFlagged": 0,
+      "topRankIsPlanted": 100,
+      "farthestFromLineIsPlanted": 100,
+      "coverageAllPoints": 1.225,
+      "coverageAfterExcludingFlagged": 67.25
+    }
+  ],
+  "seconds": 1.586
+}

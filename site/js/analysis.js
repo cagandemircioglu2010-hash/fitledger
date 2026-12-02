@@ -47,9 +47,9 @@ export function finalFit(analysis, excludedIndices) {
   return { fit, derived };
 }
 
-/** The headline quantity: the derived result if there is one, else the slope. */
+/** Keep the selected quantity even if the fit cannot yield a value for it. */
 export function headline(fit, derived, sUnit) {
-  if (derived && !derived.error) return { symbol: derived.symbol, value: derived.value, se: derived.se, unit: derived.unit };
+  if (derived) return derived;
   return { symbol: 'slope', value: fit.slope, se: fit.seSlope, unit: sUnit };
 }
 
@@ -64,7 +64,7 @@ export function reasonsFor(analysis, dataset, index) {
     const size = Number.isFinite(t) ? `${Math.abs(t).toFixed(1)} standard errors` : 'far';
     out.push({
       kind: 'outlier',
-      text: `Sits ${size} ${dir} the line fitted to the other points. If nothing had gone wrong, a gap this large would appear by chance in ${oneIn(pt.pBonferroni)} datasets of ${n} points (Bonferroni-corrected outlier test).`,
+      text: `Sits ${size} ${dir} the line fitted to the other points. Under the straight-line model and its error assumptions, the Bonferroni-adjusted probability bound for a gap at least this large among ${n} points is ${oneIn(pt.pBonferroni)}.`,
     });
   }
   if (isHighLeverage(pt.leverage, n)) {
@@ -105,7 +105,9 @@ export function describeWeighting(fit, dataset) {
   return '± is one standard error, estimated from how far the points scatter around the line.';
 }
 
-export function fmtQuantity(q) {
+export function fmtQuantity(q, includeUnit = true) {
   if (!q) return '—';
-  return withUnit(fmtUnc(q.value, q.se), q.unit);
+  if (q.error) return `Unavailable: ${q.error}`;
+  const formatted = fmtUnc(q.value, q.se);
+  return includeUnit ? withUnit(formatted, q.unit) : formatted;
 }

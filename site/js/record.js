@@ -3,6 +3,7 @@
 // compared, what the student decided and why, and what the app does not claim.
 
 import { headline, fmtQuantity, reasonsFor, describeWeighting } from './analysis.js';
+import { decisionHistoryLabel, phaseLabel } from './ledger.js';
 import { fmtUnc, fmtSig, withUnit } from './format.js';
 
 export async function sha256Hex(bytes) {
@@ -24,7 +25,7 @@ function localTime(d) {
  *  final { fit, derived, excludedLabels }, reference { value, unit, revealedAt } | null, version, now
  */
 export function buildRecord(ctx) {
-  const { source, dataset, analysis, comparison, decisions, final, reference, version, now } = ctx;
+  const { source, dataset, analysis, comparison, decisions, decisionHistory = [], final, reference, version, now } = ctx;
   const fit = analysis.diag.fit;
   const L = [];
   L.push('# FitLedger comparison record');
@@ -37,6 +38,7 @@ export function buildRecord(ctx) {
   L.push(`- File: \`${source.name}\` (${source.kind === 'example' ? 'bundled example' : source.kind === 'paste' ? 'pasted text' : 'uploaded file'}), ${source.size.toLocaleString('en-US')} bytes`);
   L.push(`- SHA-256 of the exact bytes: \`${source.sha256}\``);
   if (source.synthetic) L.push(`- **Synthetic data.** ${source.synthetic}`);
+  if (source.measured) L.push(`- **Measured data.** ${source.measured} [Source and protocol](${source.provenance}).`);
   L.push(`- Read as ${source.delimiterName}-separated values with a decimal ${source.decimal === ',' ? 'comma' : 'point'}${source.encodingNote ? `; ${source.encodingNote}` : ''}.`);
   L.push(`- Columns: x = ${dataset.axis.xName}${dataset.axis.xUnit ? ` [${dataset.axis.xUnit}]` : ''}, y = ${dataset.axis.yName}${dataset.axis.yUnit ? ` [${dataset.axis.yUnit}]` : ''}.`);
   L.push(`- Rows used: ${dataset.points.length} of ${dataset.points.length + dataset.skipped.length}.`);
@@ -51,7 +53,7 @@ export function buildRecord(ctx) {
   } else {
     L.push(`- Slope: ${withUnit(fmtUnc(fit.slope, fit.seSlope), analysis.sUnit)}`);
     L.push(`- Intercept: ${withUnit(fmtUnc(fit.intercept, fit.seIntercept), dataset.axis.yUnit)}`);
-    if (analysis.derivedAll && !analysis.derivedAll.error) L.push(`- ${analysis.derivedAll.symbol}: ${fmtQuantity(analysis.derivedAll)}`);
+    if (analysis.derivedAll) L.push(`- ${analysis.derivedAll.symbol}: ${fmtQuantity(analysis.derivedAll)}`);
     L.push(`- Points: ${fit.n}; R² = ${Number.isFinite(fit.r2) ? fit.r2.toFixed(4) : '—'}`);
     L.push(`- ${describeWeighting(fit, dataset)}`);
     if (fit.redChi2 !== null) L.push(`- Reduced χ² = ${fmtSig(fit.redChi2, 3)}.`);
@@ -116,13 +118,23 @@ export function buildRecord(ctx) {
   }
   L.push('');
 
+  if (decisionHistory.length) {
+    L.push('## Decision history');
+    L.push('');
+    for (const entry of decisionHistory) {
+      L.push(`- ${iso(entry.at)} · ${entry.label} (line ${entry.line}) · **${decisionHistoryLabel(entry)}** · ${phaseLabel(entry.phase)}`);
+      if (entry.action !== 'undo' && entry.reason) L.push(`  - Reason: “${entry.reason.replace(/\s+/g, ' ').trim()}”`);
+    }
+    L.push('');
+  }
+
   if (reference && reference.value !== null) {
     L.push('## Reference value');
     L.push('');
     if (reference.revealedAt) {
-      L.push(`Reference ${reference.symbol || 'value'} = ${withUnit(String(reference.value), reference.unit)}; shown to the student only after their first decision (${localTime(reference.revealedAt)}).`);
+      L.push(`Reference ${reference.symbol || 'value'} = ${withUnit(String(reference.value), reference.unit)}; comparison revealed at ${iso(reference.revealedAt)} after recording a decision.`);
     } else {
-      L.push('A reference value was entered but has not been revealed, because no decision has been recorded yet.');
+      L.push('The reference comparison has not been revealed.');
     }
     L.push('');
   }

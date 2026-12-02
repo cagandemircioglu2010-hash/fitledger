@@ -41,6 +41,7 @@
           <button type="button" class="chip" data-example="pendulum-planted" aria-pressed="false">Pendulum with a recording error</button>
           <button type="button" class="chip" data-example="pendulum-clean" aria-pressed="false">Pendulum, clean</button>
           <button type="button" class="chip" data-example="ohms-law-warming" aria-pressed="false">Ohm's law, warming resistor</button>
+          <button type="button" class="chip" data-example="measured-pendulum" aria-pressed="false">Measured pendulum</button>
         </div>
         <div class="import" id="dropzone">
           <label class="btn btn-primary" for="file-input">Import CSV…</label>
@@ -147,11 +148,11 @@
         </div>
         <div>
           <h3>Flags</h3>
-          <p>A point is flagged when its <strong>studentized residual</strong> is too large to be chance. That residual is the gap between the point and the line fitted to all the other points, measured in standard errors. The test is corrected for checking many points at once (Bonferroni, 5% level). In 4,000 simulated clean pendulum labs, it raised a false flag in 5.6% of them (about 1 in 18).</p>
+          <p>A point is flagged when its <strong>studentized residual</strong> is unusually large under the straight-line model and its assumptions about measurement errors. That residual is the gap between the point and the line fitted to all the other points, measured in standard errors. The test is corrected for checking many points at once (Bonferroni, 5% level). In 4,000 simulated clean pendulum labs, it raised a false flag in 5.6% of them (about 1 in 18).</p>
         </div>
         <div>
           <h3>Why decide before seeing the answer?</h3>
-          <p>If you know the textbook value, it is tempting to drop whichever points move you toward it. Physicists call the fix <em>blind analysis</em>. FitLedger keeps any reference value hidden until you have recorded a decision and its reason.</p>
+          <p>For bundled examples, the answer key appears after the first decision. For imported data, FitLedger can show a comparison against a reference you enter. The history preserves your original choices and marks changes made after the comparison was revealed.</p>
         </div>
       </div>
       <p class="muted small">Statistics can show that a point is unusual. They can't show that it is wrong. Exclude a measurement only for a reason from the experiment itself, and report that you did.</p>
@@ -159,7 +160,7 @@
   </main>
 
   <footer class="footer">
-    <p>FitLedger · built for BUILD 4 ALL 2026 · <span id="version">version loading…</span> · <a href="https://github.com/cagandemircioglu2010-hash/fitledger/blob/main/docs/EVALUATION.md">How it was tested</a> · MIT licence</p>
+    <p>FitLedger · <span id="version">version loading…</span> · <a href="https://github.com/cagandemircioglu2010-hash/fitledger/blob/main/docs/EVALUATION.md">How it was tested</a> · MIT licence</p>
   </footer>
 </body>
 </html>

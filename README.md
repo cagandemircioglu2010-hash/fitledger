@@ -23,11 +23,12 @@ Today that means a lot of manual work, so it rarely happens.
    - without run 20: **g = 9.808 ± 0.066 m/s²**
 4. Choose *Exclude*, type a reason ("counted only 9 swings"), and press *Record decision*.
    The hidden reference value (9.81) and the answer key appear only now.
-5. Export the chart (PNG), the record (Markdown), or the original file, byte-for-byte unchanged. See an [example record](docs/example-record.md) and an [exported chart](docs/screenshots/exported-chart.png).
+5. Open **Decision history** to see the original choice and its timestamp. Any change or undo stays in the history with its reference-reveal status.
+6. Export the chart (PNG), the record (Markdown), or the original file, byte-for-byte unchanged. See an [example record](docs/example-record.md) and an [exported chart](docs/screenshots/exported-chart.png).
 
 You can also import your own CSV (or paste from a spreadsheet). Comma, semicolon or tab separators and Turkish/European decimal commas all work.
 
-## What it does that a spreadsheet doesn't
+## The workflow compared with a basic spreadsheet trendline
 
 | | Spreadsheet trendline | FitLedger |
 |---|---|---|
@@ -35,12 +36,12 @@ You can also import your own CSV (or paste from a spreadsheet). Comma, semicolon
 | Is this point unusual or just noise? | Guess by eye | Outlier test corrected for checking every point (5.6% false alarms on clean data) |
 | Compare with and without a point | Copy the sheet, delete a row, refit | One click, side by side, with uncertainties |
 | Original data | Edited in place | Never modified; exported byte-for-byte |
-| Record of the decision | None | Markdown record with a SHA-256 fingerprint of the data, the comparison, and the student's reason |
-| Bias check | None | Reference value hidden until a decision is recorded (blind analysis) |
+| Record of the decision | Manual notes | Markdown record with a SHA-256 fingerprint, the comparison, and timestamped decisions and reasons |
+| Reference comparison | Separate setup | Bundled answers appear after a decision, and later changes are labeled |
 
 ## What the evaluation found
 
-All on synthetic data with a known answer; the full method is in [docs/EVALUATION.md](docs/EVALUATION.md).
+The numerical cross-check and detection simulation use synthetic data with known answers. The measured-data check uses classroom stopwatch readings. See [docs/EVALUATION.md](docs/EVALUATION.md) for methods and limits.
 - **The maths is right.** Every fitted quantity matches exact rational arithmetic to within 2 × 10⁻¹⁰, and statsmodels/scipy to within 1.2 × 10⁻⁸. The test set has 34 datasets and 782 points, including weighted fits and x offset by 10⁶.
 - **Planted errors are found.** A miscounted run (9 swings recorded as 10) was flagged in **100%** of 4,000 simulated labs, and a wrong point was flagged in **0.0%**.
 - **Small errors usually aren't.** Errors of 2–3 times the stopwatch scatter were flagged only 8–32% of the time. Statistics cannot separate those from noise.
@@ -49,6 +50,8 @@ All on synthetic data with a known answer; the full method is in [docs/EVALUATIO
   - lowers how often the ±1 SE range contains the true g from 65.9% to 57.4%.
 
   That farthest point is also the one that changes g most in only 41% of datasets.
+
+**Measured classroom data.** The **Measured pendulum** example loads 25 readings from one of five GEOL 333/714 classroom stations. FitLedger flags run A13 for inspection, while A24 has the largest effect on the estimated gravity. I verified the full and leave-one-out slopes against a separate calculation for all five stations. [Classroom evaluation](docs/EVALUATION.md#e9-measured-classroom-data)
 
 ## How it works
 
@@ -64,7 +67,7 @@ All on synthetic data with a known answer; the full method is in [docs/EVALUATIO
   There is no refitting; a brute-force refit cross-checks it in the tests.
 - **Flags.** Bonferroni-corrected outlier test on the externally studentized residual (Student t; the incomplete beta function is implemented in `stats.js`). Each flag states the number behind it.
 - **Model check.** An F-test for curvature warns when a straight line is the wrong model, as in the Ohm's-law example, where the resistor warms up. There, the "unusual" points are real physics, not mistakes.
-- **Blind analysis.** Any reference value stays hidden until the student records a decision and its reason.
+- **Decision history.** Bundled reference values appear after the first decision. The record preserves the original choice, later updates, and undos, with their relation to the reveal. Imported-file history can be restored in the same browser using the file fingerprint.
 
 ## Architecture
 
@@ -80,6 +83,7 @@ site/
   js/analysis.js   combines the above into what the screen and the record show
   js/chart.js      SVG chart + residual panel, PNG export
   js/record.js     Markdown record and SHA-256 fingerprint
+  js/ledger.js     decision history, reveal labels and recovery of prior local saves
   js/app.js        UI state, loading, rendering, events
   examples/        synthetic datasets + answer-key.json
 scripts/           example generator, detection evaluation, live-site check, dev server
@@ -103,10 +107,11 @@ npm run serve      # http://127.0.0.1:8765
 ## Verify it yourself
 
 ```bash
-npm test                                             # 27 unit tests
+npm test                                             # 32 unit tests
 node scripts/dump-diagnostics.mjs > verify/cases.json
 python3 verify/exact_check.py verify/cases.json      # exact rational arithmetic (stdlib only)
 node scripts/eval-detection.mjs                      # detection study, about 2 s
+node scripts/verify-measured-pendulum.mjs             # classroom-data cross-check
 node scripts/check-live.mjs                          # 18 checks on the live site in a fresh Chrome profile
 ```
 
@@ -119,7 +124,7 @@ The statsmodels cross-check needs `pip install numpy scipy statsmodels`, then `p
 - Uncertainty in x is ignored, and errors in y are assumed independent.
 - One point is compared at a time. Decisions can exclude several points, and the final result reflects all of them.
 - The outlier flag can't detect errors that are about the size of ordinary scatter. It is a prompt to check lab notes, not a verdict.
-- All bundled data is synthetic. No real student data or user study was used in testing.
+- The planted and clean pendulum and resistor examples are simulated. The measured pendulum example uses an open classroom dataset. The measured-data check tests import and calculation. Usability with students or teachers still needs to be measured.
 - The interface is in English only.
 
 ## Data and credits
@@ -132,4 +137,4 @@ The statsmodels cross-check needs `pip install numpy scipy statsmodels`, then `p
   - blind analysis (Klein & Roodman, *Annu. Rev. Nucl. Part. Sci.* 55, 2005);
   - "compare, then decide" lab practice (Holmes, Wieman & Bonn, *PNAS* 112, 2015).
 
-Built for BUILD 4 ALL 2026. MIT licence.
+MIT licence. The measured data are credited separately in the [evaluation](docs/EVALUATION.md#e9-measured-classroom-data).

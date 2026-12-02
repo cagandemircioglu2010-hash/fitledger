@@ -1,13 +1,13 @@
 # FitLedger comparison record
 
-Generated 2 Dec 2026, 17:59 (2026-12-02T14:59:45.324Z) by FitLedger commit d01a5ff.
-https://github.com/cagandemircioglu2010-hash/fitledger/commit/d01a5ff0082515c14cbd0b9c5b5a03a2f3b2c3f4
+Generated 2 Dec 2026, 18:01 (2026-12-02T15:01:30Z) by FitLedger illustrative export.
+https://cagandemircioglu2010-hash.github.io/fitledger/
 
 ## Imported data
 
 - File: `pendulum-planted.csv` (bundled example), 468 bytes
 - SHA-256 of the exact bytes: `2ee176dee0e147352c96d7223bdb88270da1ebc6b18a7fd8040153521a3caacb`
-- **Synthetic data.** 24 simulated pendulum runs (8 lengths × 3 trials) with a known true g. One run contains a planted recording error. Answer key: True g = 9.81 m/s². The planted error is run 20: only 9 swings were timed, but the time was recorded as 10 swings, so its period is 10% short.
+- **Synthetic data.** 24 simulated pendulum runs. This illustrative history shows an exclusion, followed by an amendment to its reason.
 - Read as comma-separated values with a decimal point.
 - Columns: x = length [m], y = period² [s²].
 - Rows used: 24 of 24.
@@ -25,7 +25,7 @@ https://github.com/cagandemircioglu2010-hash/fitledger/commit/d01a5ff0082515c14c
 ## Points flagged to inspect
 
 - run 20 (line 21)
-  - Sits 16.2 standard errors below the line fitted to the other points. If nothing had gone wrong, a gap this large would appear by chance in less than 1 in a billion datasets of 24 points (Bonferroni-corrected outlier test).
+  - Sits 16.2 standard errors below the line fitted to the other points. Under the straight-line model and its error assumptions, the Bonferroni-adjusted probability bound for a gap at least this large among 24 points is less than 1 in a billion.
   - Removing it changes the result more than removing any other point would (the slope moves by 1.29 standard errors).
 
 A flag is a reason to look at a measurement again, not a reason to delete it.
@@ -42,14 +42,21 @@ Point run 20 as recorded (line 21): x = 0.8, y = 1.62.
 
 ## Student's decisions
 
-- run 20: **excluded from the final result** (recorded 2 Dec 2026, 17:59)
-  - Reason, in the student's words: "Lab notebook: lost count on run 20; probably timed 9 swings."
+- run 20: **excluded from the final result** (recorded 2 Dec 2026, 18:01)
+  - Reason, in the student's words: "Timing sheet confirms the earlier note that only nine swings were timed."
 
 **Final result:** g = 9.808 ± 0.066 m/s² from 23 points (excluded: run 20).
 
+## Decision history
+
+- 2026-12-02T15:00:00Z · run 20 (line 21) · **Exclude** · Before reference reveal
+  - Reason: “Lab notebook: lost count and timed nine swings.”
+- 2026-12-02T15:01:00Z · run 20 (line 21) · **Updated decision: Exclude** · After reference reveal
+  - Reason: “Timing sheet confirms the earlier note that only nine swings were timed.”
+
 ## Reference value
 
-Reference g = 9.81 m/s²; shown to the student only after their first decision (2 Dec 2026, 17:59).
+Reference g = 9.81 m/s²; comparison revealed at 2026-12-02T15:00:00Z after recording a decision.
 
 ## What this record does not show
 

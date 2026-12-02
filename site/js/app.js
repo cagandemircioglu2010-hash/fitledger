@@ -5,6 +5,7 @@ import { analyze, compare, finalFit, headline, reasonsFor, describeFit, describe
 import { isFlagged } from './fit.js';
 import { renderChart, svgToPngBlob, PALETTES } from './chart.js';
 import { buildRecord, sha256Hex } from './record.js';
+import { currentDecisions, decisionHistoryLabel, decisionPhase, phaseLabel, restoreLedger } from './ledger.js';
 import { fmtUnc, fmtSig, withUnit } from './format.js';
 
 const REPO = 'https://github.com/cagandemircioglu2010-hash/fitledger';
@@ -29,6 +30,14 @@ const EXAMPLES = {
     answer: 'True g = 9.81 m/s². Nothing was planted in this file; any differences are ordinary stopwatch scatter (σ = 0.10 s on each 10-swing time).',
     selectTopFlag: false,
   },
+  'measured-pendulum': {
+    file: 'examples/geol-333-714-station-a.csv',
+    title: 'Measured classroom pendulum',
+    measured: '25 measurements from station A in the GEOL 333/714 classroom lab. All station A readings are included. Run labels were added for comparison.',
+    provenance: 'https://github.com/soule-geophysics/geol-333-714/blob/7ec970ef42f09a39e3477b007d61b8407a9f5967/data/pendulum_inclass_PROVENANCE.md',
+    map: { label: 'run', x: 'length_m', y: 'period_s', yTransform: 'square', preset: 'pendulumG' },
+    selectTopFlag: true,
+  },
   'ohms-law-warming': {
     file: 'examples/ohms-law-warming.csv',
     title: "Ohm's law, warming resistor",
@@ -47,7 +56,8 @@ const state = {
   dataset: null,
   analysis: null,
   selectedLine: null,
-  decisions: new Map(), // source line → { status, reason, at, label }
+  decisions: new Map(), // source line → latest active decision
+  decisionHistory: [],
   reference: { value: null, unit: '', symbol: '', revealedAt: null },
   sort: 'influence',
   version: { commit: null, label: 'local build', url: SITE },
@@ -156,10 +166,11 @@ async function loadSource({ name, kind, bytes, exampleId = null }) {
     state.dataset = dataset;
     state.selectedLine = null;
     state.decisions = new Map();
-    state.reference = example
+    state.decisionHistory = [];
+    state.reference = example?.reference
       ? { ...example.reference, revealedAt: null }
       : { value: null, unit: '', symbol: PRESETS[mapping.preset]?.symbol || '', revealedAt: null };
-    const restored = kind === 'example' ? 0 : restoreDecisions();
+    const restored = restoreDecisionHistory();
     recompute();
     if (example?.selectTopFlag) {
       const top = state.analysis.influenceOrder.find((i) => state.analysis.flagged.includes(i));
@@ -169,7 +180,7 @@ async function loadSource({ name, kind, bytes, exampleId = null }) {
     render();
     const used = state.dataset.points.length;
     setStatus(
-      `Loaded ${example ? `example "${example.title}"` : name}: ${used} point${used === 1 ? '' : 's'} used${state.dataset.skipped.length ? `, ${state.dataset.skipped.length} row(s) not used` : ''}.${restored ? ` Restored ${restored} decision(s) from your last session with this file.` : ''}`
+      `Loaded ${example ? `example "${example.title}"` : name}: ${used} point${used === 1 ? '' : 's'} used${state.dataset.skipped.length ? `, ${state.dataset.skipped.length} row(s) not used` : ''}.${restored ? ` Restored ${restored} decision history ${restored === 1 ? 'entry' : 'entries'} for this file.` : ''}`
     );
   } catch (err) {
     setStatus('');
@@ -197,21 +208,30 @@ async function loadExample(id) {
 
 // ---------- Persistence (imported files only, keyed by content hash) ----------
 const storeKey = () => `fitledger:v1:${state.source?.sha256}`;
-function saveDecisions() {
-  if (!state.source || state.source.kind === 'example') return;
+function canSaveDecisionHistory() {
+  return state.source?.kind !== 'example' && /^[a-f0-9]{64}$/i.test(state.source?.sha256 ?? '');
+}
+function saveDecisionHistory() {
+  if (!canSaveDecisionHistory()) return;
   try {
-    localStorage.setItem(storeKey(), JSON.stringify({ decisions: [...state.decisions].map(([k, v]) => [k, { ...v, at: v.at.toISOString() }]) }));
+    localStorage.setItem(storeKey(), JSON.stringify({
+      history: state.decisionHistory,
+      reference: state.reference.revealedAt ? state.reference : null,
+    }));
   } catch {
-    /* storage unavailable (private mode): nothing to do */
+    /* Storage may be unavailable. The session can still be exported. */
   }
 }
-function restoreDecisions() {
+function restoreDecisionHistory() {
+  if (!canSaveDecisionHistory()) return 0;
   try {
     const raw = localStorage.getItem(storeKey());
     if (!raw) return 0;
-    const saved = JSON.parse(raw);
-    for (const [k, v] of saved.decisions || []) state.decisions.set(Number(k), { ...v, at: new Date(v.at) });
-    return state.decisions.size;
+    const { history, reference } = restoreLedger(JSON.parse(raw));
+    state.decisionHistory = history;
+    state.decisions = currentDecisions(history);
+    if (reference) state.reference = reference;
+    return history.length;
   } catch {
     return 0;
   }
@@ -273,7 +293,10 @@ function renderBanner() {
   const ex = s.exampleId ? EXAMPLES[s.exampleId] : null;
   const warnings = state.table.warnings.map((w) => `<li>${esc(w)}</li>`).join('');
   const format = `${esc(state.table.delimiterName)}-separated, decimal ${state.table.decimal === ',' ? 'comma' : 'point'}${s.encodingNote ? `, ${esc(s.encodingNote)}` : ''}`;
-  if (ex) {
+  if (ex?.measured) {
+    $('banner').innerHTML = `<span class="tag">Measured data</span><strong>${esc(ex.title)}.</strong> ${esc(ex.measured)}
+      <a href="${esc(ex.provenance)}">Source and protocol</a>`;
+  } else if (ex) {
     const revealed = state.reference.revealedAt;
     $('banner').innerHTML = `<span class="tag">Synthetic data</span><strong>${esc(ex.title)}.</strong> ${esc(ex.synthetic)} ${
       revealed ? `<br><strong>Answer key:</strong> ${esc(ex.answer)}` : '<span class="muted">The answer key appears after you record a decision.</span>'
@@ -433,15 +456,14 @@ function renderCompare() {
   } else {
     const hWo = headline(c.without, c.derivedWithout, a.sUnit);
     const delta = hWo.value - hAll.value;
-    const sameSymbol = hAll.symbol === hWo.symbol;
     const unitTh = (u) => (u ? ` <span class="muted unit">(${esc(u)})</span>` : '');
     parts.push(`<table class="cmp"><thead><tr><th scope="col"></th><th scope="col"><span class="swatch all" aria-hidden="true"></span>With (${c.all.n})</th><th scope="col"><span class="swatch without" aria-hidden="true"></span>Without (${c.without.n})</th></tr></thead><tbody>
-      <tr class="key"><th scope="row"><i>${esc(hAll.symbol)}</i>${unitTh(hAll.unit)}</th><td>${esc(fmtUnc(hAll.value, hAll.se))}</td><td>${esc(fmtUnc(hWo.value, hWo.se))}</td></tr>
+      <tr class="key"><th scope="row"><i>${esc(hAll.symbol)}</i>${unitTh(hAll.unit)}</th><td>${esc(fmtQuantity(hAll, false))}</td><td>${esc(fmtQuantity(hWo, false))}</td></tr>
       ${hAll.symbol !== 'slope' ? `<tr><th scope="row">slope${unitTh(a.sUnit)}</th><td>${esc(fmtUnc(c.all.slope, c.all.seSlope))}</td><td>${esc(fmtUnc(c.without.slope, c.without.seSlope))}</td></tr>` : ''}
       <tr><th scope="row">intercept${unitTh(d.axis.yUnit)}</th><td>${esc(fmtUnc(c.all.intercept, c.all.seIntercept))}</td><td>${esc(fmtUnc(c.without.intercept, c.without.seIntercept))}</td></tr>
     </tbody></table>`);
     if (c.without.seSlope === null && c.without.note) parts.push(`<p class="muted small">Without ${esc(p.label)}: ${esc(c.without.note)}</p>`);
-    if (sameSymbol) {
+    if (!hAll.error && !hWo.error) {
       const bits = [`Leaving out ${esc(p.label)} changes <i>${esc(hAll.symbol)}</i> by <strong class="big-change">${esc(withUnit((delta >= 0 ? '+' : '−') + fmtSig(Math.abs(delta), 3), hAll.unit))}</strong>`];
       if (hAll.se) bits.push(`, which is ${esc(fmtSig(Math.abs(delta) / hAll.se, 2))} times the all-points uncertainty`);
       let tail = '.';
@@ -483,8 +505,8 @@ function referenceBlock() {
   const ex = state.source?.exampleId ? EXAMPLES[state.source.exampleId] : null;
   const unit = a?.derivedAll?.unit || a?.sUnit || '';
   if (!r.revealedAt) {
-    if (ex) return `<p class="note"><strong>Reference value: hidden.</strong> This example has a known answer. It appears after you record your first decision, so it can't steer which points you keep.</p>`;
-    return `<div class="ref-input"><label for="ref-value">Reference value to check against (optional)</label><div class="ref-row"><input id="ref-value" type="text" inputmode="decimal" value="${r.value ?? ''}" placeholder="e.g. 9.81"><span class="muted">${esc(unit)}</span></div><p class="muted small">The comparison with this value stays hidden until you record a decision.</p></div>`;
+    if (ex?.reference) return `<p class="note"><strong>Reference value: hidden.</strong> This example has a known answer. It appears after you record your first decision, Later changes are marked in the history.</p>`;
+    return `<div class="ref-input"><label for="ref-value">Reference value to check against (optional)</label><div class="ref-row"><input id="ref-value" type="text" inputmode="decimal" value="${r.value ?? ''}" placeholder="e.g. 9.81"><span class="muted">${esc(unit)}</span></div><p class="muted small">The comparison appears when you record a decision with a reference entered.</p></div>`;
   }
   if (r.value === null || !a?.diag.fit.ok) return '';
   const rows = [];
@@ -492,10 +514,14 @@ function referenceBlock() {
   const lines = [['All points', headline(a.diag.fit, a.derivedAll, a.sUnit)]];
   if (fin.fit.ok) lines.push(['Your final result', headline(fin.fit, fin.derived, a.sUnit)]);
   for (const [name, h] of lines) {
+    if (h.symbol !== r.symbol || h.unit !== r.unit) continue;
     const z = h.se ? (h.value - r.value) / h.se : null;
     rows.push(`<li>${esc(name)}: ${esc(fmtQuantity(h))}${z !== null ? `, ${esc(fmtSig(Math.abs(z), 2))} standard errors ${z >= 0 ? 'above' : 'below'} the reference` : ''}</li>`);
   }
-  return `<p class="note"><strong>Reference ${esc(r.symbol || 'value')} = ${esc(withUnit(String(r.value), r.unit || unit))}</strong> (revealed after your decision)</p><ul class="reasons">${rows.join('')}</ul>`;
+  const comparison = rows.length
+    ? `<ul class="reasons">${rows.join('')}</ul>`
+    : '<p class="muted small">The current result uses a different quantity or unit. Return to the original analysis settings to compare.</p>';
+  return `<p class="note"><strong>Reference ${esc(r.symbol || 'value')} = ${esc(withUnit(String(r.value), r.unit))}</strong> (revealed after your decision)</p>${comparison}`;
 }
 
 function renderFinal() {
@@ -526,6 +552,16 @@ function renderFinal() {
     } else parts.push(`<p class="note warn">Final result can't be computed: ${esc(fin.fit.message)}</p>`);
   }
   parts.push(referenceBlock());
+  if (state.decisionHistory.length) {
+    const wasOpen = $('decision-history')?.open;
+    const items = state.decisionHistory.map((entry) => {
+      const reason = entry.action !== 'undo' && entry.reason ? `: “${esc(entry.reason)}”` : '';
+      const time = entry.at.toLocaleTimeString(undefined, { hour12: false });
+      return `<li><strong>${esc(entry.label)}</strong> · ${esc(decisionHistoryLabel(entry))}${reason}
+        <span class="muted small"> · <time datetime="${entry.at.toISOString()}" title="${entry.at.toISOString()}">${esc(time)}</time> · ${esc(phaseLabel(entry.phase))}</span></li>`;
+    });
+    parts.push(`<details id="decision-history"${wasOpen ? ' open' : ''}><summary>Decision history (${items.length})</summary><ol class="decisions">${items.join('')}</ol></details>`);
+  }
   out.innerHTML = parts.join('');
 }
 
@@ -622,18 +658,25 @@ function recordDecision(ev) {
     state.reference.unit = state.analysis.derivedAll?.unit || state.analysis.sUnit;
     state.reference.symbol = state.analysis.derivedAll?.symbol || 'slope';
   }
-  state.decisions.set(p.line, { status, reason, at: new Date(), label: p.label });
-  const first = !state.reference.revealedAt;
-  if (first) state.reference.revealedAt = new Date();
-  saveDecisions();
+  const at = new Date();
+  const phase = decisionPhase(state.reference);
+  const action = state.decisions.has(p.line) ? 'update' : 'record';
+  const entry = { line: p.line, label: p.label, action, status, reason, at, phase };
+  state.decisionHistory.push(entry);
+  state.decisions.set(p.line, entry);
+  const first = phase === 'before-reveal';
+  if (first) state.reference.revealedAt = at;
+  saveDecisionHistory();
   render();
   setStatus(`Recorded: ${p.label} ${status === 'exclude' ? 'excluded from' : 'kept in'} your final result.${first && state.reference.value !== null ? ' The reference value is now shown.' : ''}`);
 }
 
 function undoDecision(line) {
   const dec = state.decisions.get(line);
+  if (!dec) return;
+  state.decisionHistory.push({ ...dec, action: 'undo', reason: '', at: new Date(), phase: decisionPhase(state.reference) });
   state.decisions.delete(line);
-  saveDecisions();
+  saveDecisionHistory();
   render();
   setStatus(`Removed the decision for ${dec?.label ?? 'that point'}.`);
 }
@@ -688,14 +731,17 @@ function exportContext() {
       ...state.source,
       delimiterName: state.table.delimiterName,
       decimal: state.table.decimal,
-      synthetic: ex ? `${ex.synthetic}${state.reference.revealedAt ? ` Answer key: ${ex.answer}` : ''}` : null,
+      synthetic: ex?.synthetic ? `${ex.synthetic}${state.reference.revealedAt ? ` Answer key: ${ex.answer}` : ''}` : null,
+      measured: ex?.measured ?? null,
+      provenance: ex?.provenance ?? null,
     },
     dataset: state.dataset,
     analysis: a,
     comparison: sel >= 0 ? compare(a, state.dataset, sel) : null,
     decisions: [...state.decisions.entries()].filter(([line]) => state.dataset.points.some((p) => p.line === line)).map(([line, d]) => ({ line, ...d })),
     final: { ...fin, excludedLabels: [...excluded].map((i) => state.dataset.points[i].label) },
-    reference: state.reference.value !== null ? state.reference : null,
+    decisionHistory: state.decisionHistory,
+    reference: Number.isFinite(state.reference.value) ? state.reference : null,
     version: state.version,
     now: new Date(),
   };
@@ -707,8 +753,9 @@ async function exportPng() {
     const ctx = exportContext();
     const a = state.analysis;
     const hAll = headline(a.diag.fit, a.derivedAll, a.sUnit);
+    const dataLabel = ctx.source.synthetic ? ' (synthetic example)' : ctx.source.measured ? ' (measured data)' : '';
     const header = [
-      { text: `FitLedger: ${state.source.name}${ctx.source.synthetic ? ' (synthetic example)' : ''}`, size: 20, weight: 700 },
+      { text: `FitLedger: ${state.source.name}${dataLabel}`, size: 20, weight: 700 },
       { text: `All ${a.diag.fit.n} points: ${hAll.symbol} = ${fmtQuantity(hAll)}`, size: 15 },
     ];
     if (ctx.comparison?.without.ok) {
@@ -837,7 +884,11 @@ function wire() {
     if (ev.target.id === 'decide-form') recordDecision(ev);
   });
   document.addEventListener('input', (ev) => {
-    if (ev.target.id === 'ref-value') state.reference.value = ev.target.value.trim() === '' ? null : Number(ev.target.value.replace(',', '.'));
+    if (ev.target.id === 'ref-value') {
+      const value = ev.target.value.trim();
+      const numeric = Number(value.replace(',', '.'));
+      state.reference.value = value && Number.isFinite(numeric) ? numeric : null;
+    }
     if (ev.target.id === 'dec-reason') $('dec-error').hidden = true;
   });
   const chart = $('chart');
